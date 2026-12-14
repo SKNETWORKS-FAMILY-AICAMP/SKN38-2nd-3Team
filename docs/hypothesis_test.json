@@ -1,0 +1,434 @@
+{
+ "inputs": [
+  "log_standard_4_22_to_5_08_1k.csv",
+  "log_random_4_22_to_5_08_1k.csv"
+ ],
+ "seed": 20261208,
+ "boot_reps": 4000,
+ "main_horizon_min": 10,
+ "observation_end_ms": 1652025129022,
+ "raw": {
+  "standard_rows": 6657061,
+  "random_rows": 43028,
+  "standard_full_duplicates": 59662,
+  "random_full_duplicates": 1,
+  "standard_rows_sharing_time": 6509021,
+  "random_rows_sharing_time": 41515
+ },
+ "gaps": {
+  "adjacent_pairs": 1153030,
+  "under_5min_pct": 79.57,
+  "sessions": {
+   "5": {
+    "sessions": 236577,
+    "median_logs": 11,
+    "one_log_pct": 8.11
+   },
+   "10": {
+    "sessions": 143048,
+    "median_logs": 17,
+    "one_log_pct": 9.22
+   },
+   "20": {
+    "sessions": 100161,
+    "median_logs": 26,
+    "one_log_pct": 8.88
+   },
+   "30": {
+    "sessions": 83568,
+    "median_logs": 31,
+    "one_log_pct": 8.07
+   }
+  }
+ },
+ "main": {
+  "5": {
+   "low_n": 646422,
+   "low_rate_pct": 23.49,
+   "high_n": 380383,
+   "high_rate_pct": 14.18,
+   "diff_pp": -9.31,
+   "ci95_pp": [
+    -10.58,
+    -8.16
+   ],
+   "one_sided_p": 1.0,
+   "users": 1000,
+   "boot_reps": 4000
+  },
+  "10": {
+   "low_n": 646337,
+   "low_rate_pct": 12.28,
+   "high_n": 380326,
+   "high_rate_pct": 10.47,
+   "diff_pp": -1.81,
+   "ci95_pp": [
+    -2.72,
+    -0.95
+   ],
+   "one_sided_p": 1.0,
+   "users": 1000,
+   "boot_reps": 4000
+  },
+  "20": {
+   "low_n": 646108,
+   "low_rate_pct": 8.05,
+   "high_n": 380154,
+   "high_rate_pct": 8.03,
+   "diff_pp": -0.02,
+   "ci95_pp": [
+    -0.72,
+    0.65
+   ],
+   "one_sided_p": 0.5446,
+   "users": 1000,
+   "boot_reps": 4000
+  },
+  "30": {
+   "low_n": 645868,
+   "low_rate_pct": 6.7,
+   "high_n": 379983,
+   "high_rate_pct": 6.75,
+   "diff_pp": 0.05,
+   "ci95_pp": [
+    -0.54,
+    0.63
+   ],
+   "one_sided_p": 0.4586,
+   "users": 1000,
+   "boot_reps": 4000
+  }
+ },
+ "excluded_near_end_10m": 274,
+ "skip_share_10m": {
+  "스킵 없음": {
+   "bundles": 290594,
+   "exit_rate_pct": 18.13
+  },
+  "일부 스킵, 절반 미만": {
+   "bundles": 355743,
+   "exit_rate_pct": 7.5
+  },
+  "절반 이상 스킵, 일부는 시청": {
+   "bundles": 276817,
+   "exit_rate_pct": 7.68
+  },
+  "전부 스킵": {
+   "bundles": 103509,
+   "exit_rate_pct": 17.91
+  }
+ },
+ "sensitivity_10m": {
+  "무작위 노출": {
+   "low_n": 15306,
+   "low_rate_pct": 12.56,
+   "high_n": 26034,
+   "high_rate_pct": 8.07,
+   "diff_pp": -4.49,
+   "ci95_pp": [
+    -5.39,
+    -3.64
+   ],
+   "one_sided_p": 1.0,
+   "users": 997,
+   "boot_reps": 4000
+  },
+  "일반 추천, 같은 시각에 영상이 1건뿐": {
+   "low_n": 36505,
+   "low_rate_pct": 42.9,
+   "high_n": 26795,
+   "high_rate_pct": 37.2,
+   "diff_pp": -5.69,
+   "ci95_pp": [
+    -7.35,
+    -4.04
+   ],
+   "one_sided_p": 1.0,
+   "users": 999,
+   "boot_reps": 4000
+  },
+  "일반 추천, tab=0만": {
+   "low_n": 49654,
+   "low_rate_pct": 6.29,
+   "high_n": 14548,
+   "high_rate_pct": 7.0,
+   "diff_pp": 0.7,
+   "ci95_pp": [
+    0.08,
+    1.37
+   ],
+   "one_sided_p": 0.0197,
+   "users": 808,
+   "boot_reps": 4000
+  },
+  "일반 추천, tab=1만": {
+   "low_n": 459659,
+   "low_rate_pct": 13.56,
+   "high_n": 292409,
+   "high_rate_pct": 11.1,
+   "diff_pp": -2.46,
+   "ci95_pp": [
+    -3.31,
+    -1.6
+   ],
+   "one_sided_p": 1.0,
+   "users": 991,
+   "boot_reps": 4000
+  },
+  "일반 추천, tab=4만": {
+   "low_n": 75541,
+   "low_rate_pct": 8.5,
+   "high_n": 33042,
+   "high_rate_pct": 7.22,
+   "diff_pp": -1.29,
+   "ci95_pp": [
+    -1.98,
+    -0.52
+   ],
+   "one_sided_p": 1.0,
+   "users": 760,
+   "boot_reps": 4000
+  },
+  "일반 추천, tab=1만, 유효 영상 5건 고정": {
+   "low_n": 121904,
+   "low_rate_pct": 7.96,
+   "high_n": 63507,
+   "high_rate_pct": 4.49,
+   "diff_pp": -3.47,
+   "ci95_pp": [
+    -4.03,
+    -2.91
+   ],
+   "one_sided_p": 1.0,
+   "users": 985,
+   "boot_reps": 4000
+  },
+  "일반 추천, tab=1만, 유효 영상 6건 고정": {
+   "low_n": 173538,
+   "low_rate_pct": 5.14,
+   "high_n": 111833,
+   "high_rate_pct": 2.62,
+   "diff_pp": -2.52,
+   "ci95_pp": [
+    -2.87,
+    -2.19
+   ],
+   "one_sided_p": 1.0,
+   "users": 985,
+   "boot_reps": 4000
+  },
+  "일반 추천, 모든 유효 시청이 60초 미만": {
+   "low_n": 391656,
+   "low_rate_pct": 10.03,
+   "high_n": 342934,
+   "high_rate_pct": 10.21,
+   "diff_pp": 0.18,
+   "ci95_pp": [
+    -0.73,
+    1.04
+   ],
+   "one_sided_p": 0.3774,
+   "users": 1000,
+   "boot_reps": 4000
+  },
+  "일반 추천, 0ms도 스킵에 포함": {
+   "low_n": 589793,
+   "low_rate_pct": 12.63,
+   "high_n": 553337,
+   "high_rate_pct": 11.76,
+   "diff_pp": -0.87,
+   "ci95_pp": [
+    -1.73,
+    -0.06
+   ],
+   "one_sided_p": 0.9768,
+   "users": 1000,
+   "boot_reps": 4000
+  },
+  "일반 추천, 영상 길이 5초 이상, 2초 스킵": {
+   "low_n": 779179,
+   "low_rate_pct": 11.62,
+   "high_n": 247333,
+   "high_rate_pct": 11.56,
+   "diff_pp": -0.06,
+   "ci95_pp": [
+    -1.36,
+    1.19
+   ],
+   "one_sided_p": 0.5789,
+   "users": 1000,
+   "boot_reps": 4000
+  },
+  "일반 추천, 영상 길이 5초 이상, 3초 스킵": {
+   "low_n": 646365,
+   "low_rate_pct": 12.28,
+   "high_n": 380147,
+   "high_rate_pct": 10.47,
+   "diff_pp": -1.81,
+   "ci95_pp": [
+    -2.72,
+    -0.95
+   ],
+   "one_sided_p": 1.0,
+   "users": 1000,
+   "boot_reps": 4000
+  },
+  "일반 추천, 영상 길이 5초 이상, 5초 스킵": {
+   "low_n": 496001,
+   "low_rate_pct": 13.46,
+   "high_n": 530511,
+   "high_rate_pct": 9.88,
+   "diff_pp": -3.58,
+   "ci95_pp": [
+    -4.33,
+    -2.88
+   ],
+   "one_sided_p": 1.0,
+   "users": 1000,
+   "boot_reps": 4000
+  }
+ },
+ "standardized_10m": {
+  "bundles": 547539,
+  "users": 877,
+  "strata": 6694,
+  "raw_rate_pct": {
+   "스킵 없음": 13.52,
+   "일부 스킵": 6.28,
+   "전부 스킵": 10.95
+  },
+  "standardized_rate_pct": {
+   "스킵 없음": 9.1,
+   "일부 스킵": 7.85,
+   "전부 스킵": 7.84
+  },
+  "all_minus_some_raw_pp": 4.66,
+  "all_minus_some_std_pp": -0.02,
+  "all_minus_some_std_ci95_pp": [
+   -0.47,
+   0.49
+  ]
+ },
+ "check_against_record": [
+  {
+   "item": "5분 묶음 수·공백률",
+   "same_as_record": true
+  },
+  {
+   "item": "5분 95% 구간(기록과 0.1%p 이내)",
+   "same_as_record": true
+  },
+  {
+   "item": "10분 묶음 수·공백률",
+   "same_as_record": true
+  },
+  {
+   "item": "10분 95% 구간(기록과 0.1%p 이내)",
+   "same_as_record": true
+  },
+  {
+   "item": "20분 묶음 수·공백률",
+   "same_as_record": true
+  },
+  {
+   "item": "20분 95% 구간(기록과 0.1%p 이내)",
+   "same_as_record": true
+  },
+  {
+   "item": "30분 묶음 수·공백률",
+   "same_as_record": true
+  },
+  {
+   "item": "30분 95% 구간(기록과 0.1%p 이내)",
+   "same_as_record": true
+  },
+  {
+   "item": "10분 스킵 없음",
+   "same_as_record": true
+  },
+  {
+   "item": "10분 일부 스킵, 절반 미만",
+   "same_as_record": true
+  },
+  {
+   "item": "10분 절반 이상 스킵, 일부는 시청",
+   "same_as_record": true
+  },
+  {
+   "item": "10분 전부 스킵",
+   "same_as_record": true
+  },
+  {
+   "item": "조건 변경: 무작위 노출",
+   "same_as_record": true
+  },
+  {
+   "item": "조건 변경: 일반 추천, 같은 시각에 영상이 1건뿐",
+   "same_as_record": true
+  },
+  {
+   "item": "조건 변경: 일반 추천, tab=1만, 유효 영상 5건 고정",
+   "same_as_record": true
+  },
+  {
+   "item": "조건 변경: 일반 추천, tab=1만, 유효 영상 6건 고정",
+   "same_as_record": true
+  },
+  {
+   "item": "조건 변경: 일반 추천, tab=0만",
+   "same_as_record": true
+  },
+  {
+   "item": "조건 변경: 일반 추천, tab=1만",
+   "same_as_record": true
+  },
+  {
+   "item": "조건 변경: 일반 추천, tab=4만",
+   "same_as_record": true
+  },
+  {
+   "item": "조건 변경: 일반 추천, 모든 유효 시청이 60초 미만",
+   "same_as_record": true
+  },
+  {
+   "item": "조건 변경: 일반 추천, 0ms도 스킵에 포함",
+   "same_as_record": true
+  },
+  {
+   "item": "조건 변경: 일반 추천, 영상 길이 5초 이상, 2초 스킵",
+   "same_as_record": true
+  },
+  {
+   "item": "조건 변경: 일반 추천, 영상 길이 5초 이상, 3초 스킵",
+   "same_as_record": true
+  },
+  {
+   "item": "조건 변경: 일반 추천, 영상 길이 5초 이상, 5초 스킵",
+   "same_as_record": true
+  },
+  {
+   "item": "이웃한 기록 쌍",
+   "same_as_record": true
+  },
+  {
+   "item": "5분 미만 비율",
+   "same_as_record": true
+  },
+  {
+   "item": "5분 세션 수",
+   "same_as_record": true
+  },
+  {
+   "item": "10분 세션 수",
+   "same_as_record": true
+  },
+  {
+   "item": "20분 세션 수",
+   "same_as_record": true
+  },
+  {
+   "item": "30분 세션 수",
+   "same_as_record": true
+  }
+ ]
+}
