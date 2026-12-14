@@ -22,6 +22,8 @@ def report() -> None:
     theme.apply_css()
     onepage.header()
     onepage.sections()
+    with st.container(horizontal_alignment="center", key="jump_live"):
+        st.html('<a href="?view=live" target="_self">확장 시연 바로가기 →</a>', width="content")
     theme.footer()
 
 

@@ -91,6 +91,9 @@ header[data-testid="stHeader"]{display:none}
  .op-mark{scroll-margin-top:130px}
 }
 @media (max-width:360px){.op-brand{font-size:.9rem;gap:4px}.op-wrap{padding-inline:52px}.op-brand:before{width:22px;height:22px}}
+.st-key-section_types{border-bottom:0}
+.st-key-jump_live{margin-block:calc(-24px - 1rem) -24px}
+.st-key-jump_live a{display:inline-flex;align-items:center;min-height:48px;color:#185FA4!important;text-decoration:underline}
 </style>""".replace("%(logo)s", LOGO)
 
 # 보고서 스크립트의 목차 부분(openMenu·current)과 같은 동작. Streamlit이 다시 그려도 한 번만 붙도록 window에 표시를 남긴다.
