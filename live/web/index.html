@@ -27,11 +27,11 @@ body{background:#151921;color:white;font:14px system-ui;margin:18px}.sd-panel{ma
     // 가상 광고 카드
     ui.ad = el("div", "sd-ad");
     ui.ad.hidden = true;
-    const adLabel = el("span", "sd-ad-label", "광고");
-    const adBody = el("div", "sd-ad-body");
-    adBody.append(el("b", null, "가상 브랜드 광고"), el("small", null, "시연용 광고 · 잠시 후 다음 영상이 재생됩니다"));
-    ui.adCount = el("div", "sd-ad-count", "");
-    ui.ad.append(adLabel, adBody, ui.adCount);
+    const poster = el("img");
+    poster.src = "skn38-ad.png";
+    poster.alt = "SKN 38기 응원 광고 · 38기 화이팅! 3팀 발표 보러 가기 · 시연용 가상 광고";
+    ui.adCount = el("div", "sd-ad-count");
+    ui.ad.append(poster, ui.adCount);
 
     // 추천 전환 표시
     ui.tag = el("div", "sd-tag");
@@ -115,6 +115,7 @@ let idx=0
 <script src="history.js"></script>
 <script src="model.js"></script>
 <script src="bridge.js"></script>
+<script src="preferred.js"></script>
 <script src="live.js"></script>
 <script async src="https://www.youtube.com/iframe_api"></script>
 <style>
@@ -141,7 +142,7 @@ nav button:disabled{opacity:.4;cursor:default}
 #connection{color:#88e8b7;padding:5px 10px;background:#142c24;border-radius:7px}
 #connection.off{color:#ff9c9c;background:#351e24}
 section{position:relative}
+section .sd-tag{position:absolute;left:12px;top:12px;pointer-events:none}
 section .sd-ad{position:absolute;inset:0 0 auto;width:100%;aspect-ratio:9/16}
-.sd-ad-body small{line-height:1.6}
 nav button:disabled{opacity:.45}
 </style>

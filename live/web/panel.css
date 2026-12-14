@@ -17,11 +17,10 @@
 .sd-log{font-size:11px;line-height:1.6;min-height:3em}
 .sd-log div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sd-foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #1f2a33;margin-top:6px;padding-top:6px;font-size:11px}
-.sd-ad{position:fixed;z-index:99998;background:#3b3355;color:#ece9ff;border-radius:12px;display:flex;align-items:center;justify-content:center;text-align:center;font-family:-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}
-.sd-ad-body b{display:block;font-size:26px}
-.sd-ad-body small{display:block;font-size:13px;opacity:.8;margin-top:8px;padding:0 20px}
-.sd-ad-label{position:absolute;top:12px;left:12px;background:#ffcc00;color:#412402;font-size:12px;font-weight:700;padding:3px 9px;border-radius:4px}
-.sd-ad-count{position:absolute;bottom:16px;right:12px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;padding:5px 10px;border-radius:4px}
+.sd-ad{z-index:99998;overflow:hidden;border-radius:14px;background:#185fa4;container-type:inline-size}
+.sd-ad img{display:block;width:100%;height:100%;object-fit:contain}
+/* 원본에 인쇄된 타이머 영역을 실제 남은 시간으로 덮는다. */
+.sd-ad-count{position:absolute;top:1.8%;right:3.2%;width:34.4%;height:3.95%;display:grid;place-items:center;background:#134572;color:#fff;font:500 3cqw/1 system-ui,sans-serif;white-space:nowrap;border-radius:1cqw}
 .sd-tag{position:fixed;z-index:99998;background:#ff4d4f;color:#fff;font:700 14px/1 -apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;padding:7px 11px;border-radius:6px}
 
 .sd-history{margin:10px 0;border:1px solid #263541;border-radius:7px;overflow:hidden}

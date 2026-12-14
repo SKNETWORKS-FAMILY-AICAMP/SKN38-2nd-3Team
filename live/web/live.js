@@ -4,15 +4,18 @@ const M = window.SkipModel;
 const storeKey = "shorts.live.v1";
 const saved = JSON.parse(sessionStorage.getItem(storeKey) || "{}");
 const rows = saved.rows || [];
-const favorites = new Set(saved.favorites || []);
+const favorites = new Set(SkipPreferred.initial(saved.favorites, saved.defaultsAdded));
+const usedPref = saved.usedPref || [];
+let pendingSwitch = saved.pendingSwitch || null;
+let tagTimer;
 let sinceAd = saved.sinceAd ?? 2;
 let player, visit, lastTick, refresh, adTimer, ready = false;
 let retryAt = 0, pending = false, playing = false;
 const connection = document.getElementById("connection");
 const next = document.querySelector("nav button:last-child");
-document.querySelector("section").append(ui.ad);
+document.querySelector("section").append(ui.ad, ui.tag);
 function persist() {
-  sessionStorage.setItem(storeKey, JSON.stringify({ rows:rows.slice(-500), favorites:[...favorites], sinceAd }));
+  sessionStorage.setItem(storeKey, JSON.stringify({ rows:rows.slice(-500), favorites:[...favorites], defaultsAdded:true, usedPref, pendingSwitch, sinceAd }));
 }
 function controls() {
   back.disabled = !ready || !idx || !ui.ad.hidden;
@@ -30,6 +33,8 @@ function togglePreferred() {
 }
 function reset() {
   rows.length = 0;
+  usedPref.length = 0;
+  pendingSwitch = null;
   sinceAd = 2;
   persist();
   if (!ui.ad.hidden) {
@@ -47,6 +52,8 @@ function status(data) {
     "모델 응답을 기다리고 있습니다.";
 }
 function startVisit(event) {
+  clearTimeout(tagTimer);
+  ui.tag.hidden = true;
   lastTick = performance.now();
   visit = {id:clips[idx],start:Date.now(),play_ms:0,duration_ms:0,events:event?[event]:[],action:"판정 대기"};
   pending = false;
@@ -76,7 +83,7 @@ async function predict(r) {
       inputs:{...input, tab:data.tab, ...data.smoothed}, score:data.score,
       threshold:data.threshold, model:data.method+"+"+data.group,
       decision:high?"SWITCH_REC":"AD_SLOT",
-      action:high?"추천 전환 검토":sinceAd>=2?"광고 배치 예정":"광고 대기 예정"
+      action:high?(recommendation()?"다음에 선호 영상 재생":"남은 선호 영상 없음"):sinceAd>=2?"광고 배치 예정":"광고 대기 예정"
     });
     ui.score.textContent = r.score.toFixed(4);
     ui.decision.textContent = high?"SWITCH_REC · 광고 보류":"AD_SLOT · "+r.action;
@@ -101,6 +108,13 @@ function sample() {
   const now = performance.now();
   const r = visit;
   const same = ready && player.getVideoData()?.video_id === r.id && ui.ad.hidden;
+  if (same && pendingSwitch === r.id && player.getPlayerState() === 1) {
+    pendingSwitch = null;
+    ui.tag.textContent = "추천 전환됨 · 선호 주제";
+    ui.tag.hidden = false;
+    tagTimer = setTimeout(() => { ui.tag.hidden = true; }, 4000);
+    persist();
+  }
   const state = same ? player.getPlayerState() : -1;
   if (playing && same && !document.hidden) r.play_ms += Math.min(500, now-lastTick);
   lastTick = now;
@@ -128,12 +142,45 @@ function showAd() {
     }
   },1000);
 }
+function recommendation() {
+  return SkipPreferred.pick(favorites, usedPref, [...rows, visit], clips[idx+1], failed);
+}
+function queueRecommendation(at, previous) {
+  const target = recommendation();
+  if (!target) return false;
+  usedPref.push(target);
+  pendingSwitch = target;
+  const pos = clips.indexOf(target, at+1);
+  if (pos >= 0) clips.splice(pos,1);
+  clips.splice(at,0,target);
+  previous.action = "광고 보류 · 추천 전환";
+  previous.events.push("추천 대상 "+target);
+  return true;
+}
 function moveClip(n, error=false) {
   if (!ready || !ui.ad.hidden || idx+n<0) return;
   if (idx+n>=clips.length) enqueue();
   if (!clips[idx+n]) {ui.log.textContent="재생 가능한 영상이 없습니다.";return;}
   const r = sample();
   let ad = false, event;
+  if (pendingSwitch === r.id) {
+    pendingSwitch = null;
+    if (error && rows.length) {
+      const previous = rows.at(-1);
+      previous.events.push("재생 불가 "+r.id);
+      if (queueRecommendation(idx+1, previous)) {
+        clips.splice(idx,1);
+        persist();
+        startVisit("선호 추천으로 재시도");
+        player.loadVideoById(clips[idx]);
+        refresh();
+        return;
+      }
+      previous.action = "광고 보류 · 선호 영상 재생 불가";
+      rows[rows.length-1] = {...rows.at(-1)};
+      persist();
+    }
+  }
   if (!error) {
     r.end = Date.now();
     r.play_ms = Math.round(r.play_ms);
@@ -143,16 +190,8 @@ function moveClip(n, error=false) {
     if (n<0) r.action="이전 영상 이동";
     else if (!r.decision) r.action="판정 전 이동";
     else if (r.decision==="SWITCH_REC") {
-      const recent = new Set(rows.slice(-12).map(x=>x.id));
-      const target = [...favorites].find(id=>!failed.has(id)&&!recent.has(id)&&id!==clips[idx+1]);
-      if (target) {
-        const pos = clips.indexOf(target,idx+2);
-        if (pos>=0) clips.splice(pos,1);
-        clips.splice(idx+1,0,target);
-        r.action="광고 보류 · 추천 전환";
-        r.events.push("추천 대상 "+target);
-        event="선호 추천으로 진입";
-      } else r.action="광고 보류 · 추천 후보 없음";
+      if (queueRecommendation(idx+1,r)) event="선호 추천으로 진입";
+      else r.action="광고 보류 · 남은 선호 영상 없음";
     } else if (sinceAd>=2) {
       sinceAd=0;
       ad=true;
@@ -169,7 +208,13 @@ function moveClip(n, error=false) {
   refresh();
 }
 enqueue();
-startVisit();
+if (pendingSwitch) {
+  const pos = clips.indexOf(pendingSwitch);
+  if (pos >= 0) clips.splice(pos,1);
+  clips.unshift(pendingSwitch);
+}
+persist();
+startVisit(pendingSwitch ? "선호 추천으로 진입" : undefined);
 refresh=SkipHistory(ui.panel,ui.log,FEATS,()=>rows,sample,true);
 setInterval(refresh,200);
 document.addEventListener("visibilitychange",sample);
