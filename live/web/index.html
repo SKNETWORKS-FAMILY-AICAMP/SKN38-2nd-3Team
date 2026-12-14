@@ -1,5 +1,5 @@
 <!doctype html><meta charset=utf-8><title>쇼츠 시청 분석 · 실시간 모델</title><link rel="stylesheet" href="panel.css"><style>
-body{background:#151921;color:white;font:14px system-ui;margin:18px}.sd-panel{max-width:calc(100vw - 58px);max-height:calc(100vh - 166px)}header button{background:#303847;color:white;border:0;border-radius:6px;padding:7px;cursor:pointer}</style><header>쇼츠 시청 분석　<span id="connection">모델 연결 중</span></header><script>
+body{background:#151921;color:white;font:14px system-ui;margin:18px}.sd-panel{max-width:calc(100vw - 58px);max-height:calc(100vh - 166px)}header button{background:#303847;color:white;border:0;border-radius:6px;padding:7px;cursor:pointer}</style><header><strong>쇼츠 시청 분석</strong><span id="connection">모델 연결 중</span></header><script>
   const FEATS = [
     ["duration_ms", "영상 길이", "콘텐츠 특성"],
     ["tab", "노출 화면", "노출 환경"],
@@ -78,15 +78,16 @@ body{background:#151921;color:white;font:14px system-ui;margin:18px}.sd-panel{ma
 buildUI()
 </script>
 <style>
-body{margin:0;background:#101113}header{display:flex;align-items:center;justify-content:center;gap:8px;height:48px;font-size:13px}
+body{margin:0;background:#101113}header{display:flex;align-items:center;justify-content:flex-start;gap:10px;min-height:40px;font-size:15px;flex-wrap:wrap;padding-bottom:4px}
 main{display:flex;justify-content:center;gap:14px;align-items:center;padding:0 0 4px}
-section{width:min(35vw,400px);flex-shrink:0}
+section{width:min(var(--fit-width,35vw),45vw,max(36vw,100vw - 456px));flex-shrink:0;container-type:inline-size}
+@container(max-width:215px){nav b{display:none}nav div{display:flex;width:100%;justify-content:space-between}}
 iframe{display:block;width:100%;aspect-ratio:9/16;border:0;border-radius:14px;background:black}
-nav{display:flex;justify-content:space-between;align-items:center;padding:10px 0}
+nav{display:flex;justify-content:space-between;align-items:center;padding:8px 0}
 nav button{background:#303136;color:white;border:none;padding:8px 12px;border-radius:18px;cursor:pointer}
 aside{flex:1;min-width:0}
 .sd-panel{position:static;box-sizing:border-box;width:100%;max-width:100%;max-height:calc(100vh - 136px)}
-@media(max-width:780px){main{flex-direction:column}section{width:min(90vw,260px)}aside{width:100%;flex:none}.sd-panel{max-height:none}nav button{padding:6px}}
+@media(max-width:780px){main{flex-direction:column}section{width:min(var(--fit-width,90vw),100vw)}aside{width:100%;flex:none}.sd-panel{max-height:none}nav button{padding:6px}}
 </style>
 <main><section><iframe id="player" title="쇼츠 영상" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe><nav><b>Shorts</b><div><button onclick="moveClip(-1)">↑ 이전</button> <button onclick="moveClip(1)">↓ 다음</button></div></nav></section><aside></aside></main>
 <script>
@@ -126,7 +127,7 @@ let idx=0
 </style>
 <style>
 @media(min-width:570px) and (max-width:780px){
-main{flex-direction:row;gap:10px;padding:0;align-items:flex-start}section{width:33vw}aside{flex:1}.sd-panel{padding:8px;max-height:calc(100vh - 114px);font-size:11px}.sd-score b{font-size:17px}.sd-status{font-size:10px}
+main{flex-direction:row;gap:10px;padding:0;align-items:flex-start}section{width:min(var(--fit-width,33vw),42vw)}aside{flex:1}.sd-panel{padding:8px;max-height:calc(100vh - 114px);font-size:11px}.sd-score b{font-size:17px}.sd-status{font-size:10px}
 }
 </style>
 
@@ -135,11 +136,11 @@ main{align-items:flex-start}
 .sd-panel:not(.sd-wide){max-height:none;height:var(--video-height);position:static}
 .sd-panel:not(.sd-wide) .sd-grid{max-height:none}
 nav button:disabled{opacity:.4;cursor:default}
-@media(max-width:569px){main{align-items:center}}
+@media(max-width:569px){main{align-items:center}.sd-panel:not(.sd-wide){height:max(430px,var(--video-height))}}
 </style>
 
 <style>
-#connection{color:#88e8b7;padding:5px 10px;background:#142c24;border-radius:7px}
+#connection{font-size:13px;color:#88e8b7;padding:4px 9px;background:#142c24;border-radius:7px}
 #connection.off{color:#ff9c9c;background:#351e24}
 section{position:relative}
 section .sd-tag{position:absolute;left:12px;top:12px;pointer-events:none}

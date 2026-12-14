@@ -26,6 +26,29 @@ window.addEventListener("message",e=>{
 function resizeViewer(){
   send("setFrameHeight",{height:Math.ceil(document.body.getBoundingClientRect().height)+4});
 }
+// Streamlit sizes this iframe from its content, so measure the outer viewport.
+function fitVideo() {
+  const hostFrame = window.frameElement;
+  if (!hostFrame) return;
+  const main = hostFrame.closest('[data-testid="stMain"]');
+  const top = hostFrame.getBoundingClientRect().top + (main?.scrollTop || 0);
+  const available = (parent.visualViewport?.height || parent.innerHeight) - top;
+  const chromeHeight = document.querySelector("header").offsetHeight + document.querySelector("nav").offsetHeight;
+  const videoHeight = Math.max(240, available - chromeHeight - 14);
+  document.documentElement.style.setProperty("--fit-width", Math.floor(videoHeight * 9/16)+"px");
+}
+if (window.frameElement) {
+  const layout = new ResizeObserver(fitVideo);
+  layout.observe(parent.document.documentElement);
+  layout.observe(document.querySelector("nav"));
+  layout.observe(window.frameElement);
+  parent.visualViewport?.addEventListener("resize", fitVideo);
+  window.addEventListener("pagehide", () => {
+    layout.disconnect();
+    parent.visualViewport?.removeEventListener("resize", fitVideo);
+  });
+  fitVideo();
+}
 send("componentReady",{apiVersion:1});
 new ResizeObserver(resizeViewer).observe(document.body);
 resizeViewer();

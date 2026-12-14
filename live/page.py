@@ -27,7 +27,7 @@ CSS = """<style>
 header[data-testid="stHeader"]{display:none}
 .stApp,[data-testid="stMain"]{background:#101113}
 .block-container{padding:0 1rem 0!important;max-width:none!important}
-.lv-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 4px 12px;
+.lv-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 4px 0;
  font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}
 .lv-brand{display:flex;align-items:center;gap:9px;min-height:36px;border-radius:6px;text-decoration:none!important}
 .lv-brand:before{content:'';flex:none;width:30px;height:30px;background:url("data:image/svg+xml;base64,%(logo)s") center/contain no-repeat}
