@@ -6,6 +6,9 @@
 - docs/hypothesis_test.json               최초 가설 검정(docs/hypothesis_test.py의 결과)
 - docs/model_compare.json                 선정 모델과 고정 비교 후보의 차이(docs/model_compare.py의 결과)
 - docs/evidence/development.json, test_results.json  개발 폴드 기록과 최종 학습 창(src/train.py가 남긴 기록)
+- docs/tuning_check.json                  고정한 학습 설정의 점검(docs/tuning_check.py의 결과)
+- docs/inference_input_check.json         추론 입력 검사와 전처리 출력 대조(docs/inference_input_check.py의 결과)
+- docs/evidence/inference_checks.json     추론 검증 기록(src/verify_inference.py가 남긴 기록)
 
 표가 들어가는 자리는 문서 안의 `<!-- summary_tables:이름:begin -->` ~ `<!-- summary_tables:이름:end -->` 사이다.
 표준 라이브러리만 쓴다. 저장소 맨 위에서 실행한다.
@@ -27,6 +30,9 @@ H = json.loads((HERE / "hypothesis_test.json").read_text(encoding="utf-8"))
 C = json.loads((HERE / "model_compare.json").read_text(encoding="utf-8"))
 DEV = json.loads((HERE / "evidence" / "development.json").read_text(encoding="utf-8"))
 TEST = json.loads((HERE / "evidence" / "test_results.json").read_text(encoding="utf-8"))
+TUNE = json.loads((HERE / "tuning_check.json").read_text(encoding="utf-8"))
+TAGS = json.loads((HERE / "inference_input_check.json").read_text(encoding="utf-8"))
+INFER = json.loads((HERE / "evidence" / "inference_checks.json").read_text(encoding="utf-8"))
 
 NAMES = {"Stack": "스태킹", "AllMean": "전체 모델 평균", "TreeDeepMean": "HGB·MLP 평균", "HGB": "HGB",
          "LR": "로지스틱 회귀", "DeepMean": "MLP 두 개 평균", "RF": "Random Forest", "MLP": "MLP 단독"}
@@ -288,6 +294,206 @@ def model_check():
             f"개발 구간은 사용자 {n(C['development']['users'])}명, 테스트 구간은 {n(t['users'])}명이다.")
 
 
+# ---------------------------------------------------------------- 고정한 학습 설정의 점검
+
+TUNE_ORDER = ["Stack", "AllMean", "TreeDeepMean", "HGB", "RF", "LR", "MLP", "DeepMean"]
+TUNE_NAMES = {**NAMES, "Stack": "스태킹(선정)", "MLP": "MLP 한 개"}
+
+
+def f4(value):
+    return f"{value:.4f}"
+
+
+def gap(a, b):
+    """반올림하기 전 값의 차이. 빼기 부호는 문서의 다른 표와 같이 '-'로 적는다."""
+    return signed(a - b, 4)
+
+
+def tuning_note():
+    c = TUNE["check_against_record"]
+    assert all(x["same_as_record"] for x in c)
+    starts = [f["dates_cal_day_eval_start_end"][1] for f in TUNE["folds"]]
+    assert starts == ["2022-04-27", "2022-04-30", "2022-05-03"] and len(TUNE["folds"]) == 3
+    return (f"- 폴드마다 학습 표본은 {n(TUNE['folds'][0]['train_sample'])}건이고, 난수 시드는 {TUNE['seed']}로 학습 코드와 같다.\n"
+            f"- 고정 값으로 잰 칸 {len(c)}개의 평가 점수는 개발 폴드 기록(`development.json`)과 같았다(차이 1e-9 미만). "
+            "그래서 아래 표의 다른 칸도 같은 자료, 같은 분할에서 잰 값이다.")
+
+
+def tuning_overfit():
+    by = {x["method"]: x for x in TUNE["overfit_mean"]}
+    assert set(by) == set(TUNE_ORDER) and all(x["group"] == "B7" and x["folds"] == 3 for x in by.values())
+    rows = []
+    for m in TUNE_ORDER:
+        x = by[m]
+        rows.append([TUNE_NAMES[m], f4(x["mean_train_ap"]), f4(x["mean_eval_ap"]), gap(x["mean_train_ap"], x["mean_eval_ap"]),
+                     f4(x["mean_train_macro_f1"]), f4(x["mean_eval_macro_f1"]),
+                     gap(x["mean_train_macro_f1"], x["mean_eval_macro_f1"])])
+    text = table(["방식(피처 B7)", "학습 표본<br>AP", "평가 AP", "차이", "학습 표본<br>Macro F1", "평가<br>Macro F1", "차이"], rows)
+    st, lr = by["Stack"], by["LR"]
+    folds = [x for x in TUNE["overfit"] if x["method"] == "Stack"]
+    fold_gaps = [x["train_ap"] - x["eval_ap"] for x in sorted(folds, key=lambda x: x["fold"])]
+    assert len(fold_gaps) == 3 and all(g > 0 for g in fold_gaps)
+    widest = max(by, key=lambda m: by[m]["mean_train_ap"] - by[m]["mean_eval_ap"])
+    assert widest == "MLP" and lr["mean_eval_ap"] > lr["mean_train_ap"]
+    # 기록에 이미 있는 값: 임계값을 정한 오후 구간의 Macro F1과 그 뒤 평가 구간의 Macro F1
+    dev = sorted((x for x in DEV["records"] if x["method"] == "Stack" and x["group"] == "B7"), key=lambda x: x["fold"])
+    final = next(x for x in TEST["results"] if x["method"] == "Stack" and x["group"] == "B7")
+    assert len(dev) == 3
+    text += ("\n\n- 차이는 학습 표본 점수에서 평가 점수를 뺀 값이고, 반올림하기 전 값으로 계산했다.\n"
+             f"- 선정 모델(스태킹)의 AP는 학습 표본에서 {f4(st['mean_train_ap'])}, 그 뒤 기간에서 {f4(st['mean_eval_ap'])}이다. "
+             f"차이는 {gap(st['mean_train_ap'], st['mean_eval_ap'])}이고 Macro F1 차이는 "
+             f"{gap(st['mean_train_macro_f1'], st['mean_eval_macro_f1'])}다. "
+             f"세 폴드 모두 같은 방향이다(AP 차이 {' / '.join(signed(g, 4) for g in fold_gaps)}).\n"
+             f"- 로지스틱 회귀는 평가 점수가 오히려 높다(AP {f4(lr['mean_train_ap'])} 대 {f4(lr['mean_eval_ap'])}). "
+             "평가 기간이 학습 표본보다 맞히기 쉬웠을 수 있다는 뜻이다. 그렇다면 위 차이는 과적합의 크기를 실제보다 작게 보여 준다.\n"
+             f"- 차이가 가장 큰 것은 MLP 한 개다(AP {gap(by['MLP']['mean_train_ap'], by['MLP']['mean_eval_ap'])}). "
+             "아래 MLP 반복 상한 점검과 같은 이야기다.\n"
+             "- 기록에 이미 있던 값으로도 같은 방향을 볼 수 있다. 선정 모델의 Macro F1은 임계값을 정한 오후 구간에서 "
+             f"{' / '.join(f4(x['threshold_macro_f1']) for x in dev)}, 그 뒤 평가 구간에서 "
+             f"{' / '.join(f4(x['macro_f1']) for x in dev)}이었다(폴드 1 / 2 / 3). "
+             f"최종 학습에서는 {f4(final['threshold_macro_f1'])}, 테스트에서 {f4(final['macro_f1'])}였다. "
+             "임계값을 정한 구간보다 그 뒤 구간에서 점수가 떨어지지 않았다.")
+    return text
+
+
+def tuning_hgb():
+    g = TUNE["hgb_grid_mean"]
+    assert len(g) == 9 and sum(x["fixed_setting"] for x in g) == 1 and all(x["folds"] == 3 for x in g)
+    rows = [[f"{x['learning_rate']:.2f}" + (" (고정 값)" if x["fixed_setting"] else ""),
+             str(x["max_leaf_nodes"]) + (" (고정 값)" if x["fixed_setting"] else ""),
+             f4(x["mean_train_ap"]), f4(x["mean_eval_ap"]), f4(x["mean_eval_macro_f1"])] for x in g]
+    text = table(["학습률", "리프 수", "학습 표본 AP", "평가 AP", "평가 Macro F1"], rows)
+    fixed = next(x for x in g if x["fixed_setting"])
+    best_ap = max(g, key=lambda x: x["mean_eval_ap"])
+    best_f1 = max(g, key=lambda x: x["mean_eval_macro_f1"])
+    big = max(g, key=lambda x: (x["learning_rate"], x["max_leaf_nodes"]))
+    assert big["mean_train_ap"] == max(x["mean_train_ap"] for x in g)
+    assert big["mean_eval_ap"] == min(x["mean_eval_ap"] for x in g)
+    text += ("\n\n" f"- 고정 값(학습률 {fixed['learning_rate']:.2f}, 리프 {fixed['max_leaf_nodes']})의 평가 AP는 {f4(fixed['mean_eval_ap'])}이다. "
+             f"아홉 조합 가운데 가장 높은 값({f4(best_ap['mean_eval_ap'])}, 학습률 {best_ap['learning_rate']:.2f}·리프 {best_ap['max_leaf_nodes']})과 "
+             f"{f4(best_ap['mean_eval_ap'] - fixed['mean_eval_ap'])} 차이다. Macro F1은 가장 높은 값({f4(best_f1['mean_eval_macro_f1'])})과 "
+             f"{f4(best_f1['mean_eval_macro_f1'] - fixed['mean_eval_macro_f1'])} 차이다. "
+             "후보 사이의 차이(10절)와 비슷한 크기다. 고정 값은 평가 점수가 거의 변하지 않는 구간 안에 있다.\n"
+             f"- 용량을 키우면(학습률 {big['learning_rate']:.2f}, 리프 {big['max_leaf_nodes']}) 학습 표본 AP는 {f4(big['mean_train_ap'])}까지 오르지만 "
+             f"평가 AP는 {f4(big['mean_eval_ap'])}으로 아홉 조합 가운데 가장 낮다. 고정 값은 과적합이 커지기 전 구간에 있다.\n"
+             "- 아홉 조합만 본 것이다. 반복 수, 리프 최소 표본 수, 다른 모델의 설정은 바꿔 보지 않았다.")
+    return text
+
+
+def tuning_mlp():
+    g = TUNE["mlp_iterations_mean"]
+    assert [x["max_iter"] for x in g] == sorted(x["max_iter"] for x in g) and all(x["folds"] == 3 for x in g)
+    rows = [[str(x["max_iter"]) + (" (고정 값)" if x["fixed_setting"] else ""), f4(x["mean_last_train_loss"]),
+             f4(x["mean_train_ap"]), f4(x["mean_eval_ap"]), f4(x["mean_eval_macro_f1"])] for x in g]
+    text = table(["반복 상한", "마지막 학습 손실", "학습 표본 AP", "평가 AP", "평가 Macro F1"], rows)
+    fixed = next(x for x in g if x["fixed_setting"])
+    best = max(g, key=lambda x: x["mean_eval_ap"])
+    best_f1 = max(g, key=lambda x: x["mean_eval_macro_f1"])
+    last = g[-1]
+    # 폴드마다 평가 AP가 가장 높은 반복 상한
+    per_fold = {}
+    for x in TUNE["mlp_iterations"]:
+        if x["fold"] not in per_fold or x["eval_ap"] > per_fold[x["fold"]]["eval_ap"]:
+            per_fold[x["fold"]] = x
+    assert len(per_fold) == 3 and {x["max_iter"] for x in per_fold.values()} == {best["max_iter"]}
+    losses = [x["mean_last_train_loss"] for x in g]
+    trains = [x["mean_train_ap"] for x in g]
+    assert losses == sorted(losses, reverse=True) and trains == sorted(trains)
+    assert best["max_iter"] < fixed["max_iter"] and best_f1["max_iter"] < fixed["max_iter"]
+    text += ("\n\n" f"- 반복을 늘릴수록 학습 손실은 계속 내려가고 학습 표본 AP는 계속 오른다({f4(g[0]['mean_train_ap'])} → {f4(last['mean_train_ap'])}). "
+             f"평가 AP는 {best['max_iter']}회({f4(best['mean_eval_ap'])})에서 가장 높고, 고정 값 {fixed['max_iter']}회에는 "
+             f"{f4(fixed['mean_eval_ap'])}, {last['max_iter']}회에는 {f4(last['mean_eval_ap'])}로 내려간다. "
+             f"세 폴드 모두 {best['max_iter']}회에서 가장 높았다.\n"
+             "- 그래서 학습 기록의 \"반복 상한에 도달했다\"는 경고는 덜 학습됐다는 뜻이 아니다. "
+             "이 설정에서는 반복을 늘리면 학습 표본 점수만 오르고 평가 점수는 떨어진다.\n"
+             f"- 한계로 남긴다. 고정 값 {fixed['max_iter']}회는 개발 구간에서 가장 좋은 값이 아니었다"
+             f"(평가 Macro F1 {best_f1['max_iter']}회 {f4(best_f1['mean_eval_macro_f1'])} 대 {fixed['max_iter']}회 {f4(fixed['mean_eval_macro_f1'])}). "
+             "이 값을 다시 고르면 스태킹 전체를 다시 학습하고 테스트도 다시 해야 해서 제출 모델에는 반영하지 않았다. "
+             "MLP 한 개로만 잰 것이라, 스태킹 결과가 얼마나 달라지는지는 모른다.")
+    return text
+
+
+# ---------------------------------------------------------------- 그 밖의 보충(기록 JSON에서 옮김)
+
+def stack_coef():
+    final = next(x for x in TEST["results"] if x["method"] == "Stack" and x["group"] == "B7")
+    hgb, rf, lr, deep = final["stack_coefficients_hgb_rf_lr_deep"]
+    return ("- 최종 학습에서 메타 로지스틱 회귀가 배운 계수는 "
+            f"HGB {signed(hgb, 2)}, Random Forest {signed(rf, 2)}, 로지스틱 회귀 {signed(lr, 2)}, MLP 두 개 평균 {signed(deep, 2)}이고 "
+            f"절편은 {signed(final['stack_intercept'], 2)}이다. 네 점수는 같은 정답을 맞히려는 값이라 담는 정보가 겹친다. "
+            "그래서 계수의 크기나 음수 부호를 모델 하나하나의 기여도로 읽지 않는다.")
+
+
+def empty_tag_eda():
+    sp = TAGS["splits"]
+    label = {"train": "학습 후보", "validation": "검증", "test": "테스트"}
+    for k in sp:
+        assert sp[k]["rows"] == AUDIT["splits"][k]["rows"] and sp[k]["first_tag_null"] == AUDIT["splits"][k]["null_counts"]["first_tag"]
+    counts = ", ".join(f"{label[k]} {n(sp[k]['first_tag_empty'])}건({pct(sp[k]['first_tag_empty_pct'])})" for k in label)
+    nulls = " / ".join(str(sp[k]["first_tag_null"]) for k in label)
+    return ("- **태그가 없는 영상**의 `first_tag`는 결측(null)이 아니라 빈 글자로 들어간다. "
+            f"{counts}이다. 전처리 집계의 `first_tag` 결측 {nulls}건에는 이 행들이 들어 있지 않다. "
+            "학습과 평가는 이 빈 글자를 범주 하나로 썼다. 지우거나 다른 값으로 채우지 않았다.")
+
+
+def empty_tag_limit():
+    v, e = TAGS["test_validate_record"], TAGS["test_empty_tag_rows"]
+    assert v["rejected"] == e["rows"] == TAGS["splits"]["test"]["first_tag_empty"] and len(v["reasons"]) == 1
+    assert e["other_rows_same_within_1e-9"]
+    return ("- 추론 함수는 태그가 없는 영상을 그대로 받지 못한다. "
+            f"전처리 출력의 테스트 {n(v['rows'])}행을 추론 코드의 입력 검사(`validate_record`)에 넣으면 "
+            f"{n(v['rejected'])}행({pct(v['rejected_pct'])})이 `first_tag`가 빈 글자라는 이유로 거부된다. "
+            "그 값을 비워서(null) 넣으면 받지만 학습 때와 다른 범주가 된다. "
+            f"그렇게 넣으면 이 행들의 점수가 평균 {e['score_abs_diff_mean']:.3f}, 최대 {e['score_abs_diff_max']:.3f} 달라지고 "
+            f"{n(e['decision_changed'])}행은 판정이 바뀐다. "
+            "기록된 테스트 지표는 입력 검사를 거치지 않는 경로(`predict_table`)로 계산해서 영향이 없다.")
+
+
+def inference_scores():
+    outs = INFER["sample_outputs"]
+    thr = outs[0]["threshold"]
+    assert len(outs) == 3 and all(o["threshold"] == thr for o in outs)
+    a, b = INFER["sample_inputs"][0], INFER["sample_inputs"][2]
+    assert [k for k in a if a[k] != b[k]] == ["first_tag"]
+    assert [o["early_skip"] for o in outs] == [False, False, True]
+    word = lambda o: "스킵" if o["early_skip"] else "비스킵"
+    labels = ["일반 입력", "과거 이력이 없는 입력", "학습에서 보지 않은 태그"]
+    scores = ", ".join(f"{k} {f4(o['score'])}({word(o)})" for k, o in zip(labels, outs))
+    dist = ", ".join(f4(abs(o["score"] - thr)) for o in outs)
+    return (f"- 합성 입력 세 건의 점수는 {scores}이다. 임계값은 {f4(thr)}이다.\n"
+            f"- 세 점수와 임계값의 거리는 {dist}이다. 셋째 입력은 첫째 입력에서 `first_tag`만 학습에 없던 값으로 바꾼 것인데, "
+            "판정이 비스킵에서 스킵으로 바뀐다. 첫째 입력의 점수가 임계값 바로 아래에 있어서다. "
+            "이 예시는 코드가 도는지 보는 용도다. 모델이 태그에 얼마나 민감한지를 보여 주는 근거로 읽지 않는다.")
+
+
+def use_numbers():
+    final = next(x for x in TEST["results"] if x["method"] == "Stack" and x["group"] == "B7")
+    tn, fp, fn, tp = final["confusion_tn_fp_fn_tp"]
+    rate, top = final["positive_rate"], final["top_decile_precision"]
+    assert final["top_decile_positives"] / final["top_decile_rows"] == top
+    return ("- 상위 10% 목록의 실제 스킵률 " f"{pct(100 * top)}는 테스트 전체 스킵률 {pct(100 * rate)}의 {top / rate:.2f}배다. "
+            f"목록 {n(final['top_decile_rows'])}건 가운데 실제 스킵은 {n(final['top_decile_positives'])}건이다. "
+            f"같은 수를 점수 없이 뽑으면 기대되는 스킵은 약 {n(round(final['top_decile_rows'] * rate))}건이다.\n"
+            "- 지금 임계값의 판정이 \"모두 조치\"와 \"아무것도 안 함\"보다 비용이 낮은 범위는, 미탐 비용이 오탐 비용의 "
+            f"{fp / tp:.2f}배에서 {tn / fn:.2f}배 사이일 때다(테스트 혼동행렬의 FP ÷ TP, TN ÷ FN). "
+            "이 범위 밖이면 임계값을 다시 정해야 한다.")
+
+
+def zero_play_note():
+    r, src = AUDIT["raw_scope"]["standard"], AUDIT["source"]["standard"]
+    return ("- 평가 대상은 영상 길이와 재생시간이 모두 양수인 영상이다. 재생시간이 양수인지는 노출된 뒤에야 알 수 있다. "
+            "그래서 추천 시점에는 그 영상이 평가 대상에 들지 미리 알 수 없다. "
+            f"재생시간 0ms 기록 {n(r['play_zero'])}건(원본의 {pct(100 * r['play_zero'] / src['raw'])})에서 "
+            "이 모델이 어떻게 움직이는지는 평가하지 않았다.")
+
+
+def daily_test():
+    d = TEST["daily_test_prevalence"]
+    assert list(d) == ["2022-05-06", "2022-05-07", "2022-05-08"]
+    days = ", ".join(f"{int(k[5:7])}/{int(k[8:])} {pct(100 * v)}" for k, v in d.items())
+    return f"- 테스트 3일의 일자별 스킵률은 {days}로, 날마다 크게 다르지 않다."
+
+
 BLOCKS = {
     "preprocess_flow": preprocess_flow,
     "final_window": final_window,
@@ -307,6 +513,17 @@ BLOCKS = {
     "model_mcnemar": lambda: model_mcnemar(ORDER),
     "model_single": model_single,
     "model_check": model_check,
+    "tuning_note": tuning_note,
+    "tuning_overfit": tuning_overfit,
+    "tuning_hgb": tuning_hgb,
+    "tuning_mlp": tuning_mlp,
+    "stack_coef": stack_coef,
+    "empty_tag_eda": empty_tag_eda,
+    "empty_tag_limit": empty_tag_limit,
+    "inference_scores": inference_scores,
+    "use_numbers": use_numbers,
+    "zero_play_note": zero_play_note,
+    "daily_test": daily_test,
 }
 MARK = re.compile(r"(<!-- summary_tables:(\w+):begin -->\n)(.*?)(<!-- summary_tables:\2:end -->)", re.S)
 
