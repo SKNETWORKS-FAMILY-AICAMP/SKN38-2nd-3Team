@@ -1,0 +1,24 @@
+# 색·글꼴은 새 형식 보고서(Shortform.html)의 :root 값과 body 글꼴을 옮겼다.
+[server]
+headless = true
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+
+[theme]
+base = "light"
+primaryColor = "#185FA4"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f5f5f7"
+textColor = "#1d1d1f"
+font = "-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+headingFont = "-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+baseFontSize = 17
+baseRadius = "10px"
+borderColor = "#e5e5e8"
+showWidgetBorder = true
+linkColor = "#185FA4"
+grayTextColor = "#606065"

@@ -1,0 +1,147 @@
+<!doctype html><meta charset=utf-8><title>쇼츠 시청 분석 · 실시간 모델</title><link rel="stylesheet" href="panel.css"><style>
+body{background:#151921;color:white;font:14px system-ui;margin:18px}.sd-panel{max-width:calc(100vw - 58px);max-height:calc(100vh - 166px)}header button{background:#303847;color:white;border:0;border-radius:6px;padding:7px;cursor:pointer}</style><header>쇼츠 시청 분석　<span id="connection">모델 연결 중</span></header><script>
+  const FEATS = [
+    ["duration_ms", "영상 길이", "콘텐츠 특성"],
+    ["tab", "노출 화면", "노출 환경"],
+    ["hour_utc8", "현지 시간대", "시간적 특성"],
+    ["prev_mean_play_ms", "직전 묶음 평균 시청 시간", "직전 행동"],
+    ["prev_skip_rate", "직전 묶음 스킵률", "직전 반응"],
+    ["prev_gap_ms", "이전 기록과의 시간 간격", "이용 흐름"],
+    ["recent5_skip_rate", "최근 최대 5건 스킵률", "최근 행동 변화"],
+    ["user_past_skip_rate", "사용자 과거 스킵률", "장기 행동 성향"],
+    ["session_past_skip_rate", "현재 세션 스킵률", "현재 행동 상태"],
+    ["user_past_n", "사용자 과거 관측 수", "이력의 신뢰도"],
+    ["session_past_n", "세션 내 과거 관측 수", "세션 정보량"],
+    ["user_skip_smoothed", "사용자 평활 스킵률", "적은 관측값의 편향 완화"],
+    ["session_skip_smoothed", "세션 평활 스킵률", "초기 세션의 변동성 완화"],
+  ];
+  const ui = {};
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function buildUI() {
+
+    // 가상 광고 카드
+    ui.ad = el("div", "sd-ad");
+    ui.ad.hidden = true;
+    const adLabel = el("span", "sd-ad-label", "광고");
+    const adBody = el("div", "sd-ad-body");
+    adBody.append(el("b", null, "가상 브랜드 광고"), el("small", null, "시연용 광고 · 잠시 후 다음 영상이 재생됩니다"));
+    ui.adCount = el("div", "sd-ad-count", "");
+    ui.ad.append(adLabel, adBody, ui.adCount);
+
+    // 추천 전환 표시
+    ui.tag = el("div", "sd-tag");
+    ui.tag.hidden = true;
+
+    // 개발자 패널
+    const p = el("div", "sd-panel");
+    const head = el("div", "sd-head");
+    const title = el("div");
+    title.append(el("b", "sd-title", "플랫폼 내부 판정"), el("span", "sd-private", " (사용자 비공개)"));
+    head.append(title);
+
+    ui.status = el("div", "sd-status");
+    const scoreRow = el("div", "sd-score");
+    ui.score = el("b", null, "—");
+    ui.decision = el("span", null, "waiting");
+    const sl = el("span", "g", "risk_score ");
+    const dl = el("span", "g", "decision: ");
+    const left = el("div"); left.append(sl, ui.score);
+    const right = el("div"); right.append(dl, ui.decision);
+    scoreRow.append(left, right);
+    const bar = el("div", "sd-bar");
+    ui.fill = el("i");
+    ui.mark = el("span", "sd-mark");
+    bar.append(ui.fill, ui.mark);
+
+    ui.log = el("div", "sd-log");
+    const foot = el("div", "sd-foot");
+    ui.acc = el("span", "g", "");
+    const btns = el("span");
+    ui.prefBtn = el("button", "sd-btn", "★ 선호 등록");
+    ui.prefBtn.onclick = () => togglePreferred();
+    const rst = el("button", "sd-btn", "[reset]");
+    rst.onclick = () => reset();
+    btns.append(ui.prefBtn, rst);
+    foot.append(ui.acc, btns);
+
+    p.append(head, ui.status, scoreRow, bar, ui.log, foot);
+    document.body.append(ui.ad, ui.tag, p);
+    ui.panel = p;
+    if (ui.pendingTag) { showTag(ui.pendingTag); ui.pendingTag = null; }
+  }
+
+buildUI()
+</script>
+<style>
+body{margin:0;background:#101113}header{display:flex;align-items:center;justify-content:center;gap:8px;height:48px;font-size:13px}
+main{display:flex;justify-content:center;gap:14px;align-items:center;padding:0 0 4px}
+section{width:min(35vw,400px);flex-shrink:0}
+iframe{display:block;width:100%;aspect-ratio:9/16;border:0;border-radius:14px;background:black}
+nav{display:flex;justify-content:space-between;align-items:center;padding:10px 0}
+nav button{background:#303136;color:white;border:none;padding:8px 12px;border-radius:18px;cursor:pointer}
+aside{flex:1;min-width:0}
+.sd-panel{position:static;box-sizing:border-box;width:100%;max-width:100%;max-height:calc(100vh - 136px)}
+@media(max-width:780px){main{flex-direction:column}section{width:min(90vw,260px)}aside{width:100%;flex:none}.sd-panel{max-height:none}nav button{padding:6px}}
+</style>
+<main><section><iframe id="player" title="쇼츠 영상" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe><nav><b>Shorts</b><div><button onclick="moveClip(-1)">↑ 이전</button> <button onclick="moveClip(1)">↓ 다음</button></div></nav></section><aside></aside></main>
+<script>
+document.querySelector('aside').append(ui.panel)
+const pool = ['ggWB87VAM4A','DJrwbrh-BUM','nDn80JzcuSI','ni_HSCBqDlM','EvGpk1YcABo','r_xIdD5_5bA',
+'XJ7pewHBJoM','X5QXuPmvDc0','EiZ_gb__AYU','FQRsws0Mf0A','5v2g50JXL2Y','XKz7Kmv3-1M','fP3hDhSSlMc',
+'qHibRm0ms54','AA4HMVuI75U','KFmNRRUcbmo','fqcOCuqBeeM','XmnZRcAxxwk','nP1pWd2G_eY','EU8iA98XYlI',
+'cbC3WTtkEqg','YEpipzuQOew','vLRhN-NiSmE','N9-MNYMOurM','_MZGa-3bR9g','hh2w_MYwS28','KAtH5U8n_tU']
+const clips=[], failed=new Set()
+function enqueue(){
+  const ids=pool.filter(id=>!failed.has(id))
+  for(let i=ids.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1))
+    ;[ids[i],ids[j]]=[ids[j],ids[i]]
+  }
+  const recent=[...rows.map(r=>r.id),...clips].slice(-12)
+  ids.sort((a,b)=>recent.lastIndexOf(a)-recent.lastIndexOf(b))
+  clips.push(...ids)
+}
+const back=document.querySelector('nav button')
+back.disabled=true
+const frame=document.querySelector('iframe')
+new ResizeObserver(()=>ui.panel.style.setProperty('--video-height',frame.getBoundingClientRect().height+'px')).observe(frame)
+let idx=0
+</script>
+<script src="history.js"></script>
+<script src="model.js"></script>
+<script src="bridge.js"></script>
+<script src="live.js"></script>
+<script async src="https://www.youtube.com/iframe_api"></script>
+<style>
+.sd-panel:not(.sd-wide){max-height:calc(100vh - 124px)}
+.sd-panel:not(.sd-wide) .sd-grid{max-height:44vh}
+
+.sd-panel.sd-wide{position:fixed;max-height:none;width:auto;max-width:none}
+</style>
+<style>
+@media(min-width:570px) and (max-width:780px){
+main{flex-direction:row;gap:10px;padding:0;align-items:flex-start}section{width:33vw}aside{flex:1}.sd-panel{padding:8px;max-height:calc(100vh - 114px);font-size:11px}.sd-score b{font-size:17px}.sd-status{font-size:10px}
+}
+</style>
+
+<style>
+main{align-items:flex-start}
+.sd-panel:not(.sd-wide){max-height:none;height:var(--video-height);position:static}
+.sd-panel:not(.sd-wide) .sd-grid{max-height:none}
+nav button:disabled{opacity:.4;cursor:default}
+@media(max-width:569px){main{align-items:center}}
+</style>
+
+<style>
+#connection{color:#88e8b7;padding:5px 10px;background:#142c24;border-radius:7px}
+#connection.off{color:#ff9c9c;background:#351e24}
+section{position:relative}
+section .sd-ad{position:absolute;inset:0 0 auto;width:100%;aspect-ratio:9/16}
+.sd-ad-body small{line-height:1.6}
+nav button:disabled{opacity:.45}
+</style>
