@@ -60,7 +60,7 @@ SkipCast는 사용자의 과거 시청 기록을 분석해 추천 영상의 조�
 
 재생 시간이 `min(3초, 영상 길이)`보다 짧으면 조기 스킵으로 정의했습니다.
 
-3초 기준은 *Learning and Optimization of Implicit Negative Feedback for Industrial Short-video Recommender System* (2023)을 참고했습니다. 해당 연구에서는 3초 미만 시청을 부정적인 피드백으로 정의했습니다.
+3초 기준은 [*Learning and Optimization of Implicit Negative Feedback for Industrial Short-video Recommender System* (2023)](https://dl.acm.org/doi/10.1145/3583780.3615482)을 참고했습니다. 해당 연구에서는 3초 미만 시청을 부정적인 피드백(GVV)으로 정의했습니다.
 
 2초와 5초 기준도 함께 확인했습니다. 2초는 초기 반응이 부정적인 영상 중 일부를 놓칠 수 있고, 5초는 초반을 어느 정도 시청한 영상까지 포함할 수 있습니다. 관련 연구와의 비교 가능성을 고려해 3초 기준을 유지했습니다.
 
