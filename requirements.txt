@@ -5,11 +5,12 @@
 #   모델을 저장한 환경과 같게 고정했다(src/requirements.txt, docs/evidence/test_results.json).
 #   scikit-learn은 다른 버전에서 저장한 모델을 불러오는 것을 지원하지 않는다.
 #   12/13 이 목록 그대로 Python 3.12 새 환경을 만들어 모델을 불러왔고, 추론 검증 기록과 점수가 같았다.
-# - src/best_model.py는 src/modeling.py와 src/preprocess.py를 불러온다. 앱은 src/를 import 경로에 넣는다.
+# - src/best_model.py는 src/modeling.py와 src/preprocess.py를 불러온다. 앱(live/page.py)은 src/를 import 경로에 넣는다.
 # - jupyter류와 Windows 전용 패키지(pywinpty 등)는 넣지 않는다. 노트북 환경은 Colab을 쓴다.
-# - 앱이 그래프 패키지(altair, plotly, matplotlib 등)를 쓰면 앱 담당이 여기에 더한다.
+# - altair는 streamlit이 함께 설치하는 그래프 패키지다. 앱(ui/theme.py)이 직접 쓰므로 버전을 적어 둔다.
 streamlit==1.68.0
 pandas==3.1.2
+altair==6.4.0
 scikit-learn==1.7.2
 numpy==2.3.5
 scipy==1.18.1
