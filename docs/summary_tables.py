@@ -9,6 +9,8 @@
 - docs/tuning_check.json                  고정한 학습 설정의 점검(docs/tuning_check.py의 결과)
 - docs/inference_input_check.json         추론 입력 검사와 전처리 출력 대조(docs/inference_input_check.py의 결과)
 - docs/evidence/inference_checks.json     추론 검증 기록(src/verify_inference.py가 남긴 기록)
+- docs/sample_size_check.json             학습 표본 크기의 점검(docs/sample_size_check.py의 결과)
+- docs/app_check.json                     앱 실행과 앱 안의 모델 추론 확인(docs/app_check.py의 결과)
 
 표가 들어가는 자리는 문서 안의 `<!-- summary_tables:이름:begin -->` ~ `<!-- summary_tables:이름:end -->` 사이다.
 표준 라이브러리만 쓴다. 저장소 맨 위에서 실행한다.
@@ -33,6 +35,8 @@ TEST = json.loads((HERE / "evidence" / "test_results.json").read_text(encoding="
 TUNE = json.loads((HERE / "tuning_check.json").read_text(encoding="utf-8"))
 TAGS = json.loads((HERE / "inference_input_check.json").read_text(encoding="utf-8"))
 INFER = json.loads((HERE / "evidence" / "inference_checks.json").read_text(encoding="utf-8"))
+SIZE = json.loads((HERE / "sample_size_check.json").read_text(encoding="utf-8"))
+APP = json.loads((HERE / "app_check.json").read_text(encoding="utf-8"))
 
 NAMES = {"Stack": "스태킹", "AllMean": "전체 모델 평균", "TreeDeepMean": "HGB·MLP 평균", "HGB": "HGB",
          "LR": "로지스틱 회귀", "DeepMean": "MLP 두 개 평균", "RF": "Random Forest", "MLP": "MLP 단독"}
@@ -494,6 +498,106 @@ def daily_test():
     return f"- 테스트 3일의 일자별 스킵률은 {days}로, 날마다 크게 다르지 않다."
 
 
+def size_rows(method):
+    rows = sorted((x for x in SIZE["mean"] if x["method"] == method), key=lambda x: x["train_rows"])
+    assert [x["train_rows"] for x in rows] == SIZE["train_rows"] and all(x["folds"] == 3 and x["group"] == "B7" for x in rows)
+    return rows
+
+
+def size_top(rows_at):
+    """그 표본 크기에서 평균 Macro F1이 가장 높은 방식."""
+    best = max((x for x in SIZE["mean"] if x["train_rows"] == rows_at), key=lambda x: x["mean_eval_macro_f1"])
+    return best["method"]
+
+
+def sample_size():
+    c = SIZE["check_against_record"]
+    fixed_rows = SIZE["fixed_train_rows"]
+    assert all(x["same_as_record"] for x in c) and len(c) == 3 * len(TUNE_ORDER) and SIZE["seed"] == TUNE["seed"]
+    st = size_rows("Stack")
+    small, fixed, large = st[0], next(x for x in st if x["fixed_setting"]), st[-1]
+    assert fixed["train_rows"] == fixed_rows == TUNE["folds"][0]["train_sample"] and small["train_rows"] < fixed_rows < large["train_rows"]
+    rows = []
+    for x in st:
+        label = n(x["train_rows"]) + ("<br>(제출 모델)" if x["fixed_setting"] else "")
+        if x["fixed_setting"]:
+            rows.append([label, f4(x["mean_eval_macro_f1"]), "기준", f4(x["mean_eval_ap"]), "기준", "기준"])
+        else:
+            rows.append([label, f4(x["mean_eval_macro_f1"]), signed(x["macro_f1_minus_fixed"], 4), f4(x["mean_eval_ap"]),
+                         signed(x["ap_minus_fixed"], 4), f"{x['folds_macro_f1_above_fixed']} / {x['folds_ap_above_fixed']}"])
+    text = table(["폴드마다 뽑은<br>학습 표본", "평가<br>Macro F1", f"{n(fixed_rows)}건과의<br>차이", "평가 AP",
+                  f"{n(fixed_rows)}건과의<br>차이", f"{n(fixed_rows)}건보다<br>높은 폴드 수<br>(Macro F1 / AP)"], rows)
+    # 점수가 표본 크기를 따라 계속 오르는지, 오르는 폭이 줄어드는지
+    f1s, aps = [x["mean_eval_macro_f1"] for x in st], [x["mean_eval_ap"] for x in st]
+    assert f1s == sorted(f1s) and aps == sorted(aps)
+    up_small = (fixed["mean_eval_macro_f1"] - small["mean_eval_macro_f1"], fixed["mean_eval_ap"] - small["mean_eval_ap"])
+    up_large = (large["macro_f1_minus_fixed"], large["ap_minus_fixed"])
+    assert 0 < up_large[0] < up_small[0] and 0 < up_large[1] < up_small[1]
+    assert large["folds_macro_f1_above_fixed"] == large["folds_ap_above_fixed"] == 3
+    assert small["folds_macro_f1_above_fixed"] == small["folds_ap_above_fixed"] == 0
+    # 방식별: 가장 큰 표본에서 고정 크기보다 AP가 얼마나 오르나
+    by_method = {m: size_rows(m)[-1] for m in TUNE_ORDER}
+    most = max(by_method, key=lambda m: by_method[m]["ap_minus_fixed"])
+    least = min(by_method, key=lambda m: by_method[m]["ap_minus_fixed"])
+    assert all(x["ap_minus_fixed"] > 0 for x in by_method.values())
+    tops = [(size, size_top(size)) for size in SIZE["train_rows"]]
+    # 고정 크기에서 선정 모델과 그다음 방식의 차이
+    at_fixed = sorted((x for x in SIZE["mean"] if x["train_rows"] == fixed_rows), key=lambda x: -x["mean_eval_macro_f1"])
+    assert at_fixed[0]["method"] == "Stack"
+    second_gap = at_fixed[0]["mean_eval_macro_f1"] - at_fixed[1]["mean_eval_macro_f1"]
+    assert up_large[0] > second_gap > 0
+    folds = SIZE["folds"]
+    shares = [large["train_rows"] / f["train_eligible"] * 100 for f in folds]
+    text += ("\n\n- 선정 모델(스태킹 + B7)의 값이다. 차이는 반올림하기 전 값으로 계산했다. 뽑는 방법(날짜·화면·라벨 비율 유지)과 난수 시드, "
+             "스태킹·임계값 조정 구간, 평가 구간은 그대로 두고 크기만 바꿨다. "
+             f"{n(fixed_rows)}건으로 잰 칸 {len(c)}개(방식 {len(TUNE_ORDER)}개 × 폴드 3개)의 평가 점수와 임계값은 개발 폴드 기록과 같았다(차이 1e-9 미만).\n"
+             f"- 표본을 {n(fixed_rows)}건에서 {n(large['train_rows'])}건으로 늘리면 평가 Macro F1이 {f4(fixed['mean_eval_macro_f1'])}에서 "
+             f"{f4(large['mean_eval_macro_f1'])}로({signed(up_large[0], 4)}), AP가 {f4(fixed['mean_eval_ap'])}에서 {f4(large['mean_eval_ap'])}로"
+             f"({signed(up_large[1], 4)}) 오른다. 세 폴드 모두 같은 방향이다.\n"
+             f"- 오르는 폭은 줄어든다. {n(small['train_rows'])}건에서 {n(fixed_rows)}건으로 늘릴 때는 Macro F1 {signed(up_small[0], 4)}, "
+             f"AP {signed(up_small[1], 4)}였다. {n(fixed_rows)}건은 점수가 완만해지는 구간에 있지만, 더 늘려도 오르기를 멈춘 것은 아니다.\n"
+             f"- 방식별로 보면 {n(large['train_rows'])}건에서 여덟 방식 모두 AP가 올랐다. 가장 많이 오른 것은 {TUNE_NAMES[most].replace('(선정)', '')}"
+             f"({signed(by_method[most]['ap_minus_fixed'], 4)}), 가장 적게 오른 것은 {TUNE_NAMES[least].replace('(선정)', '')}"
+             f"({signed(by_method[least]['ap_minus_fixed'], 4)})다. "
+             "평균 Macro F1이 가장 높은 방식은 "
+             + ", ".join(f"{n(size)}건에서 {TUNE_NAMES[m].replace('(선정)', '')}" for size, m in tops) + "이다.\n"
+             f"- 폴드마다 학습 후보 수가 달라서 같은 {n(large['train_rows'])}건이 차지하는 비율도 다르다"
+             f"(폴드 1 / 2 / 3에서 후보 {' / '.join(n(f['train_eligible']) for f in folds)}건의 {' / '.join(pct(s, 1) for s in shares)}).\n"
+             f"- 한계로 남긴다. {n(fixed_rows)}건은 탐색으로 고른 값이 아니고, 그렇게 정한 이유도 기록에 없다. "
+             f"{n(large['train_rows'])}건으로 늘려 얻는 차이(Macro F1 {signed(up_large[0], 4)})는 작지만, "
+             f"{n(fixed_rows)}건에서 선정 모델과 그다음 방식의 차이({signed(second_gap, 4)})보다 크다. "
+             "더 큰 표본으로 다시 학습하면 조금 나아질 여지가 있다. 그러려면 최종 모델을 다시 학습하고 테스트도 다시 해야 해서 제출 모델에는 반영하지 않았다.")
+    return text
+
+
+def sample_size_limit():
+    st = size_rows("Stack")
+    fixed, large = next(x for x in st if x["fixed_setting"]), st[-1]
+    assert large["macro_f1_minus_fixed"] > 0 and large["ap_minus_fixed"] > 0
+    return (f"- 학습 표본 크기({n(fixed['train_rows'])}건)는 탐색으로 고른 값이 아니고, 그렇게 정한 이유도 이 저장소에 기록이 없다. "
+            f"개발 구간에서 {n(large['train_rows'])}건으로 늘려 보면 선정 모델의 평가 Macro F1이 {f4(large['macro_f1_minus_fixed'])}, "
+            f"AP가 {f4(large['ap_minus_fixed'])} 오른다([점검](#고정한-설정을-개발-구간에서-점검했다)). "
+            "제출 모델은 이 여지를 쓰지 않았다.")
+
+
+def app_check():
+    report, live, model, sent = APP["report_screen"], APP["live_screen"], APP["model"], APP["screen_inputs"]
+    assert report["exceptions"] == report["error_boxes"] == live["exceptions"] == live["error_boxes"] == 0
+    assert APP["all_same_score"] and APP["all_same_decision"] and APP["all_evidence_same"]
+    assert APP["inference_module"] == "src/best_model.py" and model["file"] == "models/best_model.joblib"
+    assert (model["method"], model["group"]) == ("Stack", "B7") and model["threshold"] == next(x for x in TEST["results"] if (x["method"], x["group"]) == ("Stack", "B7"))["threshold"]
+    assert sent["score_returned"] and sent["tab_fixed"] == 1 and len(sent["left_empty"]) == 3
+    assert sent["sent"] + len(sent["left_empty"]) + 1 == model["input_columns"]
+    return (f"- 보고서 화면과 실시간 시연을 Streamlit의 시험 도구(AppTest)로 한 번씩 돌렸을 때 예외는 {report['exceptions']}건, "
+            f"{live['exceptions']}건이다. 보고서 화면은 절 {len(report['sections'])}개를 차례로 잇는다.\n"
+            f"- 실시간 시연의 계산 함수에 예시 입력 {len(APP['examples'])}건을 한 건씩 넣은 점수와 판정은, 같은 입력으로 "
+            "`predict_records`를 한 건씩 부른 결과와 같다(허용 오차 1e-12). 시연이 불러온 추론 코드는 "
+            f"`{APP['inference_module']}`, 모델 파일은 `{model['file']}`(스태킹 + B7, 입력 {model['input_columns']}개)이다.\n"
+            f"- 시연 화면이 보내는 값 {sent['sent']}개만 넣어도 점수가 나온다(예시 첫 건의 값으로 {f4(sent['score'])}, "
+            f"{'스킵' if sent['early_skip'] else '비스킵'}). 나머지 {len(sent['left_empty'])}개는 비우고 `tab`은 {sent['tab_fixed']}로 둔다.\n"
+            f"- 앱이 읽는 기록 JSON {len(APP['evidence_copies'])}개(`assets/evidence/`)는 `docs/evidence/`의 파일과 바이트까지 같다.")
+
+
 BLOCKS = {
     "preprocess_flow": preprocess_flow,
     "final_window": final_window,
@@ -524,6 +628,9 @@ BLOCKS = {
     "use_numbers": use_numbers,
     "zero_play_note": zero_play_note,
     "daily_test": daily_test,
+    "app_check": app_check,
+    "sample_size": sample_size,
+    "sample_size_limit": sample_size_limit,
 }
 MARK = re.compile(r"(<!-- summary_tables:(\w+):begin -->\n)(.*?)(<!-- summary_tables:\2:end -->)", re.S)
 

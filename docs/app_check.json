@@ -1,0 +1,98 @@
+{
+ "report_screen": {
+  "exceptions": 0,
+  "error_boxes": 0,
+  "sections": [
+   "개요",
+   "데이터 안내",
+   "모델 비교",
+   "순위 평가",
+   "데이터 시연",
+   "사용자 유형"
+  ]
+ },
+ "live_screen": {
+  "exceptions": 0,
+  "error_boxes": 0
+ },
+ "model": {
+  "file": "models/best_model.joblib",
+  "method": "Stack",
+  "group": "B7",
+  "threshold": 0.4119879467215467,
+  "input_columns": 15,
+  "sha256": "cee2008b3e8013f9b969d1911ff1e7738c1dd026714b64aa57e1d9dda33a2a4b"
+ },
+ "inference_module": "src/best_model.py",
+ "examples": [
+  {
+   "example": 1,
+   "app_score": 0.4113270766,
+   "direct_score": 0.4113270766,
+   "same_score": true,
+   "app_early_skip": false,
+   "direct_early_skip": false,
+   "same_decision": true
+  },
+  {
+   "example": 2,
+   "app_score": 0.4084708131,
+   "direct_score": 0.4084708131,
+   "same_score": true,
+   "app_early_skip": false,
+   "direct_early_skip": false,
+   "same_decision": true
+  },
+  {
+   "example": 3,
+   "app_score": 0.4358102821,
+   "direct_score": 0.4358102821,
+   "same_score": true,
+   "app_early_skip": true,
+   "direct_early_skip": true,
+   "same_decision": true
+  }
+ ],
+ "tolerance": 1e-12,
+ "all_same_score": true,
+ "all_same_decision": true,
+ "screen_inputs": {
+  "sent": 11,
+  "left_empty": [
+   "first_tag",
+   "upload_age_days",
+   "video_type"
+  ],
+  "tab_fixed": 1,
+  "score_returned": true,
+  "score": 0.3635821937,
+  "early_skip": false
+ },
+ "evidence_copies": [
+  {
+   "file": "development.json",
+   "same_bytes": true
+  },
+  {
+   "file": "inference_checks.json",
+   "same_bytes": true
+  },
+  {
+   "file": "initial_validation.json",
+   "same_bytes": true
+  },
+  {
+   "file": "preprocessing_audit.json",
+   "same_bytes": true
+  },
+  {
+   "file": "selection_before_test.json",
+   "same_bytes": true
+  },
+  {
+   "file": "test_results.json",
+   "same_bytes": true
+  }
+ ],
+ "all_evidence_same": true
+}
