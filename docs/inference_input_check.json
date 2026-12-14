@@ -1,0 +1,41 @@
+{
+ "splits": {
+  "train": {
+   "rows": 3110962,
+   "first_tag_empty": 82932,
+   "first_tag_empty_pct": 2.67,
+   "first_tag_null": 52
+  },
+  "validation": {
+   "rows": 910075,
+   "first_tag_empty": 29311,
+   "first_tag_empty_pct": 3.22,
+   "first_tag_null": 4
+  },
+  "test": {
+   "rows": 896857,
+   "first_tag_empty": 32978,
+   "first_tag_empty_pct": 3.68,
+   "first_tag_null": 2
+  }
+ },
+ "test_validate_record": {
+  "rows": 896857,
+  "accepted": 863879,
+  "rejected": 32978,
+  "rejected_pct": 3.68,
+  "reasons": {
+   "first_tag must be a nonempty string or null": 32978
+  }
+ },
+ "test_empty_tag_rows": {
+  "rows": 32978,
+  "skip_rate_pct": 36.92,
+  "score_abs_diff_mean": 0.03054251725,
+  "score_abs_diff_median": 0.02330081661,
+  "score_abs_diff_max": 0.1905263176,
+  "decision_changed": 1485,
+  "other_rows_same_within_1e-9": true
+ },
+ "threshold": 0.4119879467215467
+}
